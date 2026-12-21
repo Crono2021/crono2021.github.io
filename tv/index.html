@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vincular TV · Crono2021 Usenet Project</title>
+<style>
+  :root{--bg:#0a0a12;--card:#141422;--primary:#c53030;--text:#f1f5f9;--muted:#94a3b8;--border:rgba(255,255,255,0.1);}
+  *{box-sizing:border-box;margin:0;padding:0;font-family:Inter,system-ui,-apple-system,sans-serif;}
+  body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:18px;}
+  .box{width:100%;max-width:460px;background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.45);}
+  h1{font-size:1.3rem;margin-bottom:4px;} h1 span{color:#f87171;}
+  .sub{color:var(--muted);font-size:0.86rem;margin-bottom:18px;line-height:1.45;}
+  label{display:block;font-size:0.8rem;color:#cbd5e1;margin:10px 0 4px;font-weight:600;}
+  input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--border);background:#0d0d18;color:#fff;font-size:0.95rem;outline:none;}
+  input:focus,select:focus{border-color:#f87171;}
+  .code-input{text-align:center;font-size:1.8rem;font-weight:800;letter-spacing:0.45rem;text-transform:uppercase;color:#4ade80;}
+  .presets{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 6px;}
+  .preset{background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:999px;padding:6px 12px;font-size:0.8rem;font-weight:600;cursor:pointer;}
+  .preset:hover{background:#334155;}
+  .row{display:flex;gap:10px;}
+  .check{display:flex;align-items:center;gap:8px;margin-top:12px;font-size:0.88rem;color:#cbd5e1;cursor:pointer;}
+  .check input{width:18px;height:18px;accent-color:var(--primary);}
+  .btn{width:100%;margin-top:18px;padding:13px;border:none;border-radius:10px;background:var(--primary);color:#fff;font-size:1rem;font-weight:700;cursor:pointer;}
+  .btn:hover{background:#e53e3e;} .btn:disabled{opacity:0.6;cursor:default;}
+  .msg{margin-top:14px;padding:12px;border-radius:10px;font-size:0.9rem;text-align:center;display:none;}
+  .msg.ok{display:block;background:rgba(34,197,94,0.16);border:1px solid #22c55e;color:#86efac;}
+  .msg.err{display:block;background:rgba(239,68,68,0.16);border:1px solid #ef4444;color:#fca5a5;}
+  .note{margin-top:14px;font-size:0.75rem;color:var(--muted);text-align:center;}
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>⚡ Crono2021 <span>Usenet Project</span></h1>
+  <p class="sub">Introduce el código de 4 caracteres de tu TV y los datos de tu cuenta Usenet (NNTP) para vincularla al instante.</p>
+
+  <label>Código de la TV (4 caracteres)</label>
+  <input id="code" class="code-input" maxlength="4" placeholder="A7K4" autocomplete="off">
+
+  <label>Proveedor rápido</label>
+  <div class="presets">
+    <button type="button" class="preset" onclick="preset('news.newshosting.com')">Newshosting</button>
+    <button type="button" class="preset" onclick="preset('news.eweka.nl')">Eweka</button>
+    <button type="button" class="preset" onclick="preset('news.vipernews.com')">ViperNews</button>
+    <button type="button" class="preset" onclick="preset('news.usenetserver.com')">UsenetServer</button>
+    <button type="button" class="preset" onclick="preset('eunews.frugalusenet.com')">Frugal</button>
+  </div>
+
+  <div class="row">
+    <div style="flex:2;">
+      <label>Servidor NNTP (Host)</label>
+      <input id="host" placeholder="news.newshosting.com" autocomplete="off">
+    </div>
+    <div style="flex:1;">
+      <label>Puerto</label>
+      <input id="port" value="563" inputmode="numeric">
+    </div>
+  </div>
+
+  <label>Usuario NNTP</label>
+  <input id="user" placeholder="Tu usuario NNTP" autocomplete="username">
+
+  <label>Contraseña NNTP</label>
+  <input id="pass" type="password" placeholder="Tu contraseña NNTP" autocomplete="current-password">
+
+  <div class="row" style="align-items:center;">
+    <label class="check" style="flex:1;"><input id="tls" type="checkbox" checked onchange="toggleTls()"> Usar SSL / TLS</label>
+    <div style="width:130px;">
+      <label>Conexiones</label>
+      <select id="conns"><option value="4">4</option><option value="6">6</option><option value="8" selected>8</option><option value="12">12</option><option value="16">16</option></select>
+    </div>
+  </div>
+
+  <button id="sendBtn" class="btn" onclick="submitPair()">⚡ Enviar cuenta a la TV</button>
+  <div id="msg" class="msg"></div>
+  <p class="note">🔒 Tus datos viajan cifrados por HTTPS, se entregan una sola vez a tu TV y se borran al instante del servidor.</p>
+</div>
+<script>
+  const API_BASE = 'https://web-production-f5b4a.up.railway.app';
+  const qs = new URLSearchParams(location.search);
+  if (qs.get('code')) document.getElementById('code').value = qs.get('code').toUpperCase().slice(0,4);
+  function preset(h){ document.getElementById('host').value=h; document.getElementById('port').value='563'; document.getElementById('tls').checked=true; }
+  function toggleTls(){
+    const tls=document.getElementById('tls').checked, p=document.getElementById('port');
+    if(tls && p.value==='119') p.value='563'; else if(!tls && p.value==='563') p.value='119';
+  }
+  async function submitPair(){
+    const btn=document.getElementById('sendBtn'), msg=document.getElementById('msg');
+    msg.className='msg'; msg.style.display='none';
+    const body={
+      code: document.getElementById('code').value.trim().toUpperCase(),
+      host: document.getElementById('host').value.trim(),
+      port: parseInt(document.getElementById('port').value||'563',10)||563,
+      tls: document.getElementById('tls').checked,
+      username: document.getElementById('user').value.trim(),
+      password: document.getElementById('pass').value,
+      max_connections: parseInt(document.getElementById('conns').value||'8',10)||8
+    };
+    btn.disabled=true; btn.textContent='Enviando a la TV...';
+    try{
+      const r=await fetch(API_BASE + '/api/pair/submit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+      const d=await r.json();
+      if(d.ok){
+        msg.className='msg ok';
+        msg.textContent='✅ ¡Enviado! Mira tu TV: la cuenta se configurará sola en un par de segundos.';
+      }else{
+        msg.className='msg err';
+        msg.textContent='❌ '+(d.error||'Error enviando datos');
+      }
+    }catch(e){
+      msg.className='msg err';
+      msg.textContent='❌ Error de red: '+e.message;
+    }finally{
+      btn.disabled=false; btn.textContent='⚡ Enviar cuenta a la TV';
+    }
+  }
+</script>
+</body>
+</html>
